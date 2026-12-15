@@ -1,0 +1,56 @@
+[
+  {
+    "id": "1986_glut",
+    "label": "1986 Oil Glut",
+    "start_date": "1985-11-01",
+    "end_date": "1986-08-01",
+    "category": "Supply Shock / Price War",
+    "expected_regime": "Demand Collapse",
+    "description": "Saudi Arabia abandoned swing-producer quotas and surged output to regain market share, driving spot prices down by more than 50%."
+  },
+  {
+    "id": "1990_gulf_war",
+    "label": "1990 Gulf War",
+    "start_date": "1990-08-01",
+    "end_date": "1991-03-01",
+    "category": "Geopolitical Supply Shock",
+    "expected_regime": "Supply Shock",
+    "description": "Iraq's invasion of Kuwait and subsequent UN embargo removed ~4.3 mb/d from global supply, causing a sharp price spike and reversal."
+  },
+  {
+    "id": "2008_peak",
+    "label": "2008 Peak & GFC",
+    "start_date": "2007-09-01",
+    "end_date": "2009-03-01",
+    "category": "Demand & Financial Shock",
+    "expected_regime": "High-Volatility Transition",
+    "description": "Tight spare capacity propelled crude past $133/bbl before the Global Financial Crisis triggered a historic demand collapse below $40/bbl."
+  },
+  {
+    "id": "2014_shale_boom",
+    "label": "2014 Shale Boom",
+    "start_date": "2014-06-01",
+    "end_date": "2016-02-01",
+    "category": "Structural Supply Glut",
+    "expected_regime": "Demand Collapse",
+    "description": "Rapid US tight-oil production growth combined with OPEC's November 2014 decision not to cut output drove a prolonged multi-year selloff."
+  },
+  {
+    "id": "2020_covid_crash",
+    "label": "2020 COVID Crash",
+    "start_date": "2020-02-01",
+    "end_date": "2020-06-01",
+    "category": "Demand Collapse & Price War",
+    "expected_regime": "Demand Collapse",
+    "description": "Global pandemic lockdowns wiped out ~20-30% of fuel demand amid a brief OPEC+ price war before emergency production cuts."
+  },
+  {
+    "id": "2022_ukraine_shock",
+    "label": "2022 Ukraine Shock",
+    "start_date": "2022-02-01",
+    "end_date": "2022-09-01",
+    "category": "Geopolitical Supply Shock",
+    "expected_regime": "Supply Shock",
+    "description": "Russia's invasion of Ukraine and Western sanctions disrupted seaborne crude flows and drove severe energy supply-risk premia."
+  }
+]

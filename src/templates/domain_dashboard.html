@@ -1,0 +1,1853 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Crude Oil Price Forecast — Risk &amp; Uncertainty</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap');
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: #0D1B2A;
+            color: #EAEAEA;
+            margin: 0;
+            padding: 2rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .header {
+            width: 100%;
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            font-weight: 600;
+            margin: 0;
+        }
+
+        .kpi-container {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 2rem;
+            width: 100%;
+            max-width: 1200px;
+            margin-bottom: 2rem;
+        }
+
+        .kpi-card {
+            background-color: #1B263B;
+            border-radius: 10px;
+            padding: 1.5rem;
+            flex: 1 1 220px;
+            text-align: center;
+            border: 1px solid #4A90E2;
+        }
+
+        .kpi-card h2 {
+            margin: 0 0 0.5rem 0;
+            font-size: 1rem;
+            font-weight: 300;
+            text-transform: uppercase;
+            color: #A9B4C2;
+        }
+
+        .kpi-card p {
+            margin: 0;
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: #EAEAEA;
+        }
+
+        .kpi-card .accuracy {
+            color: #34D399;
+        }
+
+        .kpi-card--uncertainty {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 0.45rem;
+            border-color: rgba(52, 211, 153, 0.7);
+        }
+
+        .kpi-card--uncertainty .range-value {
+            font-size: 1.55rem;
+            font-weight: 700;
+            color: #EAEAEA;
+        }
+
+        .uncertainty-meta {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 0.6rem;
+            font-size: 0.8rem;
+            color: #A9B4C2;
+        }
+
+        .regime-badge {
+            display: inline-block;
+            padding: 0.15rem 0.55rem;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            background-color: rgba(74, 144, 226, 0.2);
+            color: #4A90E2;
+            border: 1px solid rgba(74, 144, 226, 0.5);
+        }
+
+        .regime-badge[data-regime="low"] {
+            background-color: rgba(52, 211, 153, 0.15);
+            color: #34D399;
+            border-color: rgba(52, 211, 153, 0.5);
+        }
+
+        .regime-badge[data-regime="elevated"] {
+            background-color: rgba(251, 191, 36, 0.15);
+            color: #FBBF24;
+            border-color: rgba(251, 191, 36, 0.5);
+        }
+
+        .regime-badge[data-regime="high"] {
+            background-color: rgba(248, 113, 113, 0.15);
+            color: #F87171;
+            border-color: rgba(248, 113, 113, 0.5);
+        }
+
+        .chart-wrapper {
+            width: 100%;
+            max-width: 1200px;
+            box-sizing: border-box;
+            background-color: #1B263B;
+            padding: 1.5rem 2rem 2rem 2rem;
+            border-radius: 10px;
+            border: 1px solid #4A90E2;
+        }
+
+        .chart-toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+            align-items: center;
+            gap: 1.25rem;
+            margin-bottom: 0.75rem;
+            font-size: 0.85rem;
+            color: #A9B4C2;
+        }
+
+        .chart-toggle {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .chart-toggle input {
+            accent-color: #34D399;
+            cursor: pointer;
+        }
+
+        .chart-container {
+            width: 100%;
+            height: 450px;
+            position: relative;
+        }
+
+        .regime-matrix-card {
+            width: 100%;
+            max-width: 1200px;
+            box-sizing: border-box;
+            margin-top: 2rem;
+            background-color: #1B263B;
+            padding: 1.5rem 2rem;
+            border-radius: 10px;
+            border: 1px solid #4A90E2;
+        }
+
+        .regime-matrix-header {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .regime-matrix-header h2 {
+            margin: 0;
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #EAEAEA;
+        }
+
+        .calm-vs-crisis-pill {
+            font-size: 0.82rem;
+            color: #A9B4C2;
+            background: rgba(13, 27, 42, 0.7);
+            border: 1px solid rgba(74, 144, 226, 0.4);
+            border-radius: 999px;
+            padding: 0.3rem 0.85rem;
+        }
+
+        .regime-table-wrap {
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        .regime-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+        }
+
+        .regime-table th,
+        .regime-table td {
+            padding: 0.65rem 0.75rem;
+            text-align: right;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .regime-table th:first-child,
+        .regime-table td:first-child {
+            text-align: left;
+        }
+
+        .regime-table th {
+            font-size: 0.78rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: #A9B4C2;
+        }
+
+        .regime-dot {
+            display: inline-block;
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            margin-right: 0.5rem;
+        }
+
+        .simulator-drawer {
+            width: 100%;
+            max-width: 1200px;
+            box-sizing: border-box;
+            margin-top: 2rem;
+            background-color: #1B263B;
+            border-radius: 10px;
+            border: 1px solid #4A90E2;
+            overflow: hidden;
+        }
+
+        .simulator-drawer summary {
+            list-style: none;
+            cursor: pointer;
+            padding: 1.25rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #EAEAEA;
+            user-select: none;
+            background: rgba(13, 27, 42, 0.35);
+        }
+
+        .simulator-drawer summary::-webkit-details-marker {
+            display: none;
+        }
+
+        .simulator-drawer summary .drawer-hint {
+            font-size: 0.8rem;
+            font-weight: 400;
+            color: #A9B4C2;
+        }
+
+        .simulator-body {
+            padding: 1.5rem 2rem 2rem 2rem;
+            border-top: 1px solid rgba(74, 144, 226, 0.25);
+        }
+
+        .persona-tabs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+            margin-bottom: 1.25rem;
+        }
+
+        .persona-tab {
+            background: #0D1B2A;
+            color: #A9B4C2;
+            border: 1px solid rgba(74, 144, 226, 0.4);
+            border-radius: 8px;
+            padding: 0.55rem 1rem;
+            font-family: inherit;
+            font-size: 0.88rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .persona-tab.active {
+            background: #4A90E2;
+            color: #0D1B2A;
+            border-color: #4A90E2;
+        }
+
+        .sim-controls-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 1.25rem;
+            margin-bottom: 1.25rem;
+        }
+
+        .sim-field {
+            display: flex;
+            flex-direction: column;
+            gap: 0.35rem;
+            font-size: 0.82rem;
+            color: #A9B4C2;
+        }
+
+        .sim-field label {
+            display: flex;
+            justify-content: space-between;
+            font-weight: 600;
+        }
+
+        .sim-field input[type="range"] {
+            accent-color: #34D399;
+            width: 100%;
+        }
+
+        .sim-field input[type="number"],
+        .sim-field select {
+            background: #0D1B2A;
+            color: #EAEAEA;
+            border: 1px solid rgba(74, 144, 226, 0.45);
+            border-radius: 6px;
+            padding: 0.45rem 0.6rem;
+            font-family: inherit;
+            font-size: 0.88rem;
+        }
+
+        .shock-presets-bar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.6rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .shock-presets-label {
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: #A9B4C2;
+            margin-right: 0.25rem;
+        }
+
+        .shock-btn {
+            background: #0D1B2A;
+            color: #EAEAEA;
+            border: 1px solid rgba(251, 191, 36, 0.45);
+            border-radius: 999px;
+            padding: 0.4rem 0.85rem;
+            font-family: inherit;
+            font-size: 0.8rem;
+            cursor: pointer;
+        }
+
+        .shock-btn.active {
+            background: #FBBF24;
+            color: #0D1B2A;
+            font-weight: 600;
+        }
+
+        .sim-kpis {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.25rem;
+        }
+
+        .sim-kpi {
+            background: #0D1B2A;
+            border: 1px solid rgba(74, 144, 226, 0.35);
+            border-radius: 8px;
+            padding: 0.9rem 1rem;
+        }
+
+        .sim-kpi span {
+            display: block;
+            font-size: 0.74rem;
+            text-transform: uppercase;
+            color: #A9B4C2;
+            margin-bottom: 0.3rem;
+        }
+
+        .sim-kpi strong {
+            font-size: 1.2rem;
+            color: #EAEAEA;
+        }
+
+        .fundamentals-strip {
+            width: 100%;
+            max-width: 1200px;
+            box-sizing: border-box;
+            margin-bottom: 2rem;
+            background-color: #1B263B;
+            border: 1px solid #4A90E2;
+            border-radius: 10px;
+            padding: 1.15rem 1.5rem;
+        }
+
+        .fundamentals-strip-header {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 0.9rem;
+        }
+
+        .fundamentals-strip-header h2 {
+            margin: 0;
+            font-size: 0.98rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: #A9B4C2;
+        }
+
+        .eia-source-tag {
+            font-size: 0.76rem;
+            padding: 0.2rem 0.65rem;
+            border-radius: 999px;
+            background: rgba(74, 144, 226, 0.16);
+            border: 1px solid rgba(74, 144, 226, 0.4);
+            color: #A9B4C2;
+        }
+
+        .fundamentals-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 1rem;
+        }
+
+        .fund-item {
+            background: #0D1B2A;
+            border: 1px solid rgba(74, 144, 226, 0.3);
+            border-radius: 8px;
+            padding: 0.85rem 1rem;
+        }
+
+        .fund-item-title {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            color: #A9B4C2;
+            margin-bottom: 0.3rem;
+        }
+
+        .fund-item-main {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: #EAEAEA;
+        }
+
+        .fund-item-sub {
+            margin-top: 0.25rem;
+            font-size: 0.8rem;
+            color: #A9B4C2;
+        }
+
+        .cushing-pill {
+            display: inline-block;
+            margin-left: 0.45rem;
+            padding: 0.12rem 0.5rem;
+            border-radius: 999px;
+            font-size: 0.72rem;
+            font-weight: 600;
+            vertical-align: middle;
+        }
+
+        .cushing-pill.bullish {
+            background: rgba(52, 211, 153, 0.16);
+            color: #34D399;
+            border: 1px solid rgba(52, 211, 153, 0.45);
+        }
+
+        .cushing-pill.bearish {
+            background: rgba(248, 113, 113, 0.16);
+            color: #F87171;
+            border: 1px solid rgba(248, 113, 113, 0.45);
+        }
+
+        .forecast-badge-wrap {
+            margin-top: 0.55rem;
+            display: flex;
+            justify-content: center;
+        }
+
+        .structure-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            padding: 0.22rem 0.65rem;
+            border-radius: 999px;
+            font-size: 0.74rem;
+            font-weight: 600;
+            letter-spacing: 0.03em;
+            text-transform: uppercase;
+            border: 1px solid rgba(74, 144, 226, 0.45);
+            background: rgba(74, 144, 226, 0.15);
+            color: #A9B4C2;
+        }
+
+        .structure-badge[data-alignment="confirmed"] {
+            background: rgba(52, 211, 153, 0.16);
+            color: #34D399;
+            border-color: rgba(52, 211, 153, 0.5);
+        }
+
+        .structure-badge[data-alignment="mixed"] {
+            background: rgba(251, 191, 36, 0.16);
+            color: #FBBF24;
+            border-color: rgba(251, 191, 36, 0.5);
+        }
+
+        .structure-badge[data-alignment="divergent"] {
+            background: rgba(248, 113, 113, 0.16);
+            color: #F87171;
+            border-color: rgba(248, 113, 113, 0.5);
+        }
+
+        .spreads-strip {
+            width: 100%;
+            max-width: 1200px;
+            box-sizing: border-box;
+            margin-bottom: 1.5rem;
+            background-color: #1B263B;
+            border: 1px solid #4A90E2;
+            border-radius: 10px;
+            padding: 1.15rem 1.5rem;
+        }
+
+        .spreads-strip-header {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 0.9rem;
+        }
+
+        .spreads-strip-header h2 {
+            margin: 0;
+            font-size: 0.98rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: #A9B4C2;
+        }
+
+        .spreads-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 1rem;
+        }
+
+        .spread-pill {
+            display: inline-block;
+            margin-left: 0.45rem;
+            padding: 0.12rem 0.5rem;
+            border-radius: 999px;
+            font-size: 0.72rem;
+            font-weight: 600;
+            vertical-align: middle;
+            background: rgba(74, 144, 226, 0.16);
+            color: #4A90E2;
+            border: 1px solid rgba(74, 144, 226, 0.45);
+        }
+
+        .spread-pill.bullish {
+            background: rgba(52, 211, 153, 0.16);
+            color: #34D399;
+            border-color: rgba(52, 211, 153, 0.45);
+        }
+
+        .spread-pill.bearish {
+            background: rgba(248, 113, 113, 0.16);
+            color: #F87171;
+            border-color: rgba(248, 113, 113, 0.45);
+        }
+
+        .spread-pill.neutral {
+            background: rgba(251, 191, 36, 0.14);
+            color: #FBBF24;
+            border-color: rgba(251, 191, 36, 0.45);
+        }
+
+        .risk-alert-banner {
+            width: 100%;
+            max-width: 1200px;
+            box-sizing: border-box;
+            margin-bottom: 1.25rem;
+            padding: 0.75rem 1.15rem;
+            border-radius: 8px;
+            background: rgba(248, 113, 113, 0.12);
+            border: 1px solid rgba(248, 113, 113, 0.55);
+            border-left: 4px solid #F87171;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            font-size: 0.86rem;
+        }
+
+        .risk-alert-banner[hidden] {
+            display: none;
+        }
+
+        .risk-alert-tag {
+            display: inline-block;
+            padding: 0.15rem 0.55rem;
+            border-radius: 999px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            background: rgba(248, 113, 113, 0.22);
+            color: #FCA5A5;
+            margin-right: 0.5rem;
+        }
+
+        .radar-card {
+            width: 100%;
+            max-width: 1200px;
+            box-sizing: border-box;
+            margin-bottom: 2rem;
+            background-color: #1B263B;
+            border: 1px solid #4A90E2;
+            border-radius: 10px;
+            padding: 1.15rem 1.5rem;
+        }
+
+        .radar-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1rem;
+        }
+
+        .gpr-bar-row {
+            margin-top: 0.45rem;
+        }
+
+        .gpr-bar-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.78rem;
+            color: #A9B4C2;
+            margin-bottom: 0.2rem;
+        }
+
+        .gpr-bar-track {
+            position: relative;
+            height: 7px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.08);
+            overflow: hidden;
+        }
+
+        .gpr-bar-fill {
+            height: 100%;
+            border-radius: 999px;
+            background: #4A90E2;
+        }
+
+        .gpr-bar-fill.stress {
+            background: #F87171;
+        }
+
+        .gpr-p90-marker {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 90%;
+            width: 2px;
+            background: rgba(251, 191, 36, 0.85);
+        }
+
+        .footer {
+            margin-top: 2rem;
+            font-size: 0.9rem;
+            color: #A9B4C2;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.65rem;
+            width: 100%;
+            max-width: 1200px;
+        }
+
+        .gemini-footer-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.55rem;
+            padding: 0.55rem 1.15rem;
+            border-radius: 999px;
+            background: rgba(74, 144, 226, 0.14);
+            border: 1px solid rgba(74, 144, 226, 0.55);
+            color: #EAEAEA;
+            font-family: inherit;
+            font-size: 0.88rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.18s ease, border-color 0.18s ease, transform 0.12s ease;
+        }
+
+        .gemini-footer-btn:hover {
+            background: rgba(74, 144, 226, 0.25);
+            border-color: #34D399;
+            transform: translateY(-1px);
+        }
+
+        .gemini-footer-btn .gemini-spark {
+            color: #34D399;
+            font-size: 0.95rem;
+        }
+
+        .desk-brief-drawer {
+            width: 100%;
+            max-width: 1200px;
+            box-sizing: border-box;
+            margin-top: 1.25rem;
+            background-color: #1B263B;
+            border: 1px solid #4A90E2;
+            border-radius: 10px;
+            padding: 1.5rem 2rem;
+            text-align: left;
+        }
+
+        .desk-brief-drawer[hidden] {
+            display: none;
+        }
+
+        .desk-brief-header {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 1rem;
+            margin-bottom: 1rem;
+            padding-bottom: 0.85rem;
+            border-bottom: 1px solid rgba(74, 144, 226, 0.25);
+        }
+
+        .desk-brief-header h2 {
+            margin: 0;
+            font-size: 1.12rem;
+            font-weight: 600;
+            color: #EAEAEA;
+        }
+
+        .desk-brief-headline {
+            margin: 0.35rem 0 0 0;
+            font-size: 0.9rem;
+            color: #34D399;
+            font-weight: 500;
+        }
+
+        .desk-brief-actions {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .brief-action-btn {
+            background: #0D1B2A;
+            color: #EAEAEA;
+            border: 1px solid rgba(74, 144, 226, 0.45);
+            border-radius: 6px;
+            padding: 0.35rem 0.75rem;
+            font-family: inherit;
+            font-size: 0.78rem;
+            cursor: pointer;
+        }
+
+        .brief-action-btn:hover {
+            border-color: #34D399;
+        }
+
+        .desk-brief-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 1rem;
+        }
+
+        .brief-block {
+            background: #0D1B2A;
+            border: 1px solid rgba(74, 144, 226, 0.32);
+            border-radius: 8px;
+            padding: 1rem 1.15rem;
+        }
+
+        .brief-block h3 {
+            margin: 0 0 0.45rem 0;
+            font-size: 0.78rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: #4A90E2;
+        }
+
+        .brief-block p {
+            margin: 0;
+            font-size: 0.88rem;
+            line-height: 1.55;
+            color: #EAEAEA;
+        }
+
+        .brief-block p strong {
+            color: #34D399;
+        }
+
+        .brief-block p code {
+            background: rgba(74, 144, 226, 0.16);
+            padding: 0.08rem 0.35rem;
+            border-radius: 4px;
+            font-size: 0.82rem;
+        }
+
+        .desk-brief-notice {
+            margin-top: 0.9rem;
+            font-size: 0.78rem;
+            color: #A9B4C2;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="risk-alert-banner" id="risk-divergence-banner" hidden>
+        <div>
+            <span class="risk-alert-tag">Blind-Spot Divergence</span>
+            <span id="risk-divergence-text">Geopolitical or volatility stress detected against univariate forecast.</span>
+        </div>
+        <span class="eia-source-tag" id="risk-divergence-meta">GPR / OVX Radar</span>
+    </div>
+
+    <div class="header">
+        <h1>Crude Oil Price Forecast</h1>
+    </div>
+
+    <div class="kpi-container">
+        <div class="kpi-card">
+            <h2>Latest Price</h2>
+            <p id="latest-price">$0.00</p>
+        </div>
+        <div class="kpi-card">
+            <h2>Forecasted Price</h2>
+            <p id="forecasted-price">$0.00</p>
+            <div class="forecast-badge-wrap">
+                <span id="structure-confirmation-badge" class="structure-badge" hidden>Structure: —</span>
+            </div>
+        </div>
+        <div class="kpi-card kpi-card--uncertainty">
+            <h2>P10–P90 Range (80%)</h2>
+            <p id="p10-p90-range" class="range-value">$0.00 – $0.00</p>
+            <div class="uncertainty-meta">
+                <span id="volatility-regime" class="regime-badge" data-regime="normal">Normal Vol</span>
+                <span id="risk-exposure">Up +$0.00 / VaR -$0.00</span>
+            </div>
+        </div>
+        <div class="kpi-card">
+            <h2>Model Accuracy</h2>
+            <p id="model-accuracy" class="accuracy">0.00%</p>
+        </div>
+    </div>
+
+    <div class="spreads-strip" id="spreads-strip" hidden>
+        <div class="spreads-strip-header">
+            <h2>Commodity Structure &amp; Refining Margin</h2>
+            <span class="eia-source-tag" id="spreads-source-tag">Market Futures</span>
+        </div>
+        <div class="spreads-grid">
+            <div class="fund-item">
+                <div class="fund-item-title">3:2:1 Crack Spread</div>
+                <div class="fund-item-main">
+                    <span id="crack-spread-val">$0.00/bbl</span>
+                    <span class="spread-pill" id="crack-bias-pill">—</span>
+                </div>
+                <div class="fund-item-sub" id="crack-spread-detail">RBOB — | ULSD — | WTI —</div>
+            </div>
+            <div class="fund-item">
+                <div class="fund-item-title">Brent–WTI Differential</div>
+                <div class="fund-item-main">
+                    <span id="brent-wti-val">$0.00/bbl</span>
+                    <span class="spread-pill" id="brent-wti-pill">—</span>
+                </div>
+                <div class="fund-item-sub" id="brent-wti-detail">Brent — vs WTI —</div>
+            </div>
+            <div class="fund-item">
+                <div class="fund-item-title">Forward Curve Slope (1M–6M)</div>
+                <div class="fund-item-main">
+                    <span id="curve-slope-val">$0.00/bbl</span>
+                    <span class="spread-pill" id="curve-state-pill">—</span>
+                </div>
+                <div class="fund-item-sub" id="curve-slope-detail">Front — vs 6M —</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="fundamentals-strip" id="fundamentals-strip" hidden>
+        <div class="fundamentals-strip-header">
+            <h2>Physical Market &amp; EIA Consensus</h2>
+            <span class="eia-source-tag" id="eia-source-tag">EIA API v2</span>
+        </div>
+        <div class="fundamentals-grid">
+            <div class="fund-item">
+                <div class="fund-item-title">Cushing, OK Hub Storage</div>
+                <div class="fund-item-main">
+                    <span id="cushing-level">0.0 MMbbl</span>
+                    <span class="cushing-pill bullish" id="cushing-signal">—</span>
+                </div>
+                <div class="fund-item-sub" id="cushing-detail">Wk Δ — | 5y Z —</div>
+            </div>
+            <div class="fund-item">
+                <div class="fund-item-title">U.S. Commercial &amp; SPR</div>
+                <div class="fund-item-main" id="commercial-level">0.0 MMbbl</div>
+                <div class="fund-item-sub" id="spr-detail">5y Z — | SPR Δ —</div>
+            </div>
+            <div class="fund-item">
+                <div class="fund-item-title">LSTM vs. EIA STEO Benchmark</div>
+                <div class="fund-item-main" id="lstm-vs-steo">$0.00 vs $0.00</div>
+                <div class="fund-item-sub" id="steo-spread-detail">Spread —</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="radar-card" id="macro-risk-radar-card" hidden>
+        <div class="fundamentals-strip-header">
+            <h2>Geopolitical Risk (GPR) &amp; USD Macro Radar</h2>
+            <span class="eia-source-tag" id="risk-source-tag">GPR 1985+ / DXY / OVX</span>
+        </div>
+        <div class="radar-grid">
+            <div class="fund-item">
+                <div class="fund-item-title">Geopolitical Risk Percentiles (1985–Present)</div>
+                <div class="gpr-bar-row">
+                    <div class="gpr-bar-label">
+                        <span>Composite GPR (<span id="gpr-val">—</span>)</span>
+                        <span id="gpr-pct">—</span>
+                    </div>
+                    <div class="gpr-bar-track">
+                        <div class="gpr-bar-fill" id="gpr-bar" style="width:0%"></div>
+                        <div class="gpr-p90-marker" title="90th Percentile Alert Threshold"></div>
+                    </div>
+                </div>
+                <div class="gpr-bar-row">
+                    <div class="gpr-bar-label">
+                        <span>Threats GPRT (<span id="gprt-val">—</span>)</span>
+                        <span id="gprt-pct">—</span>
+                    </div>
+                    <div class="gpr-bar-track">
+                        <div class="gpr-bar-fill" id="gprt-bar" style="width:0%"></div>
+                        <div class="gpr-p90-marker"></div>
+                    </div>
+                </div>
+                <div class="gpr-bar-row">
+                    <div class="gpr-bar-label">
+                        <span>Acts GPRA (<span id="gpra-val">—</span>)</span>
+                        <span id="gpra-pct">—</span>
+                    </div>
+                    <div class="gpr-bar-track">
+                        <div class="gpr-bar-fill" id="gpra-bar" style="width:0%"></div>
+                        <div class="gpr-p90-marker"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="fund-item">
+                <div class="fund-item-title">Currency &amp; Implied Volatility Headwinds</div>
+                <div class="fund-item-main">
+                    <span id="dxy-level">DXY —</span>
+                    <span class="spread-pill" id="dxy-regime-pill">—</span>
+                </div>
+                <div class="fund-item-sub" id="dxy-corr-detail">3M Δ — | 12M Crude–DXY Corr —</div>
+                <div class="fund-item-main" style="margin-top:0.55rem;">
+                    <span id="ovx-level">OVX —</span>
+                    <span class="spread-pill" id="ovx-spike-pill">—</span>
+                </div>
+                <div class="fund-item-sub" id="ovx-corr-detail">12M Crude–OVX Corr — | Pct —</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="chart-wrapper">
+        <div class="chart-toolbar">
+            <label class="chart-toggle">
+                <input type="checkbox" id="toggle-shock-bands" checked>
+                <span>Show Shock &amp; Regime Bands (1983–2025)</span>
+            </label>
+            <label class="chart-toggle">
+                <input type="checkbox" id="toggle-confidence-fan" checked>
+                <span>Show Shaded Confidence Fan (80% &amp; 95%)</span>
+            </label>
+        </div>
+        <div class="chart-container">
+            <canvas id="priceChart"></canvas>
+        </div>
+    </div>
+
+    <div class="regime-matrix-card" id="regime-matrix-card" hidden>
+        <div class="regime-matrix-header">
+            <h2>Regime-Stratified Performance Matrix (1983–2025)</h2>
+            <span class="calm-vs-crisis-pill" id="calm-vs-crisis-summary">Calm vs Crisis</span>
+        </div>
+        <div class="regime-table-wrap">
+            <table class="regime-table">
+                <thead>
+                    <tr>
+                        <th>Market Regime</th>
+                        <th>Months</th>
+                        <th>Share</th>
+                        <th>RMSE</th>
+                        <th>MAE</th>
+                        <th>Directional Acc</th>
+                        <th>Accuracy</th>
+                    </tr>
+                </thead>
+                <tbody id="regime-matrix-body"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <details class="simulator-drawer" id="hedging-simulator-drawer">
+        <summary>
+            <span>Hedging &amp; Scenario Simulator</span>
+            <span class="drawer-hint">Click to expand / collapse</span>
+        </summary>
+        <div class="simulator-body">
+            <div class="persona-tabs" id="persona-tabs">
+                <button type="button" class="persona-tab active" data-persona="upstream_producer">Upstream Producer</button>
+                <button type="button" class="persona-tab" data-persona="airline_buyer">Airline / Fuel Buyer</button>
+                <button type="button" class="persona-tab" data-persona="refiner">Refiner</button>
+            </div>
+
+            <div class="sim-controls-grid">
+                <div class="sim-field">
+                    <label for="sim-volume">
+                        <span>Monthly Volume</span>
+                        <span id="sim-volume-label">100,000 bbl</span>
+                    </label>
+                    <input type="range" id="sim-volume" min="10000" max="2000000" step="10000" value="100000">
+                </div>
+                <div class="sim-field">
+                    <label for="sim-hedge-ratio">
+                        <span>Hedge Ratio</span>
+                        <span id="sim-hedge-label">50%</span>
+                    </label>
+                    <input type="range" id="sim-hedge-ratio" min="0" max="100" step="5" value="50">
+                </div>
+                <div class="sim-field">
+                    <label for="sim-instrument"><span>Instrument</span></label>
+                    <select id="sim-instrument">
+                        <option value="swap">Fixed Swap</option>
+                        <option value="collar">Zero-Cost Collar</option>
+                    </select>
+                </div>
+                <div class="sim-field" id="swap-strike-wrap">
+                    <label for="sim-swap-strike"><span>Swap Strike ($/bbl)</span></label>
+                    <input type="number" id="sim-swap-strike" step="0.25" min="1" value="70">
+                </div>
+                <div class="sim-field" id="put-strike-wrap" hidden>
+                    <label for="sim-put-strike"><span>Put Floor ($/bbl)</span></label>
+                    <input type="number" id="sim-put-strike" step="0.25" min="1" value="62">
+                </div>
+                <div class="sim-field" id="call-strike-wrap" hidden>
+                    <label for="sim-call-strike"><span>Call Cap ($/bbl)</span></label>
+                    <input type="number" id="sim-call-strike" step="0.25" min="1" value="78">
+                </div>
+            </div>
+
+            <div class="shock-presets-bar" id="shock-presets-bar">
+                <span class="shock-presets-label">Shock Presets:</span>
+                <button type="button" class="shock-btn active" data-shock="baseline">Baseline Forecast</button>
+                <button type="button" class="shock-btn" data-shock="opec_cut_1_5m">OPEC+ 1.5M bpd Cut (+14%)</button>
+                <button type="button" class="shock-btn" data-shock="hormuz_disruption">Strait of Hormuz (+35%)</button>
+                <button type="button" class="shock-btn" data-shock="global_recession">Global Recession (-28%)</button>
+            </div>
+
+            <div class="sim-kpis">
+                <div class="sim-kpi">
+                    <span>Unhedged Monthly Cash Flow</span>
+                    <strong id="sim-unhedged-cf">$0</strong>
+                </div>
+                <div class="sim-kpi">
+                    <span>Hedged Monthly Cash Flow</span>
+                    <strong id="sim-hedged-cf">$0</strong>
+                </div>
+                <div class="sim-kpi">
+                    <span>Breakeven (Unhedged / Hedged)</span>
+                    <strong id="sim-breakeven">$0.00 / $0.00</strong>
+                </div>
+                <div class="sim-kpi">
+                    <span>P10–P90 Hedged Range</span>
+                    <strong id="sim-p10-p90-cf">$0 – $0</strong>
+                </div>
+            </div>
+
+            <div class="regime-table-wrap">
+                <table class="regime-table">
+                    <thead>
+                        <tr>
+                            <th>Shock Scenario</th>
+                            <th>Spot ($/bbl)</th>
+                            <th>Unhedged CF</th>
+                            <th>Hedged CF</th>
+                            <th>Unhedged P&amp;L Δ</th>
+                            <th>Hedged P&amp;L Δ</th>
+                        </tr>
+                    </thead>
+                    <tbody id="sim-shock-body"></tbody>
+                </table>
+            </div>
+        </div>
+    </details>
+
+    <div class="desk-brief-drawer" id="desk-brief-drawer" hidden>
+        <div class="desk-brief-header">
+            <div>
+                <h2>Energy Desk Brief</h2>
+                <p class="desk-brief-headline" id="desk-brief-headline">Synthesizing grounded market intelligence…</p>
+            </div>
+            <div class="desk-brief-actions">
+                <span class="eia-source-tag" id="desk-brief-meta">Gemini</span>
+                <button type="button" class="brief-action-btn" id="brief-refresh-btn">Regenerate</button>
+                <button type="button" class="brief-action-btn" id="brief-copy-btn">Copy Markdown</button>
+                <button type="button" class="brief-action-btn" id="brief-close-btn">Close</button>
+            </div>
+        </div>
+        <div class="desk-brief-grid" id="desk-brief-grid"></div>
+        <div class="desk-brief-notice" id="desk-brief-notice" hidden></div>
+    </div>
+
+    <div class="footer">
+        <button type="button" class="gemini-footer-btn" id="gemini-footer-trigger" aria-expanded="false" aria-controls="desk-brief-drawer">
+            <span class="gemini-spark">&#10022;</span>
+            <span>Powered by Gemini — Generate Desk Brief</span>
+        </button>
+    </div>
+
+    <script>
+        const REGIME_COLORS = {
+            'Balanced': '#34D399',
+            'High-Volatility Transition': '#4A90E2',
+            'Supply Shock': '#FBBF24',
+            'Demand Collapse': '#F87171'
+        };
+
+        const shockBandsPlugin = {
+            id: 'shockBandsPlugin',
+            beforeDatasetsDraw(chart, _args, pluginOptions) {
+                if (!pluginOptions || !pluginOptions.enabled) return;
+                const { ctx, chartArea, scales } = chart;
+                if (!chartArea || !scales || !scales.x) return;
+
+                const xScale = scales.x;
+                ctx.save();
+                ctx.beginPath();
+                ctx.rect(chartArea.left, chartArea.top, chartArea.right - chartArea.left, chartArea.bottom - chartArea.top);
+                ctx.clip();
+
+                // Subtle regime background spans
+                const spans = pluginOptions.regimeSpans || [];
+                const spanColors = {
+                    'Demand Collapse': 'rgba(248, 113, 113, 0.08)',
+                    'Supply Shock': 'rgba(251, 191, 36, 0.08)',
+                    'High-Volatility Transition': 'rgba(74, 144, 226, 0.04)',
+                    'Balanced': 'rgba(52, 211, 153, 0.03)'
+                };
+                for (const span of spans) {
+                    const x0 = xScale.getPixelForValue(new Date(`${span.start_date}T00:00:00`).getTime());
+                    const x1 = xScale.getPixelForValue(new Date(`${span.end_date}T00:00:00`).getTime());
+                    const left = Math.max(chartArea.left, Math.min(x0, x1));
+                    const right = Math.min(chartArea.right, Math.max(x0, x1));
+                    if (right > left) {
+                        ctx.fillStyle = spanColors[span.regime] || 'transparent';
+                        ctx.fillRect(left, chartArea.top, right - left, chartArea.bottom - chartArea.top);
+                    }
+                }
+
+                // Curated shock windows with vertical bands and labels
+                const shocks = pluginOptions.shockWindows || [];
+                ctx.font = '600 10px Poppins, sans-serif';
+                ctx.textBaseline = 'top';
+                shocks.forEach((shock, idx) => {
+                    const x0 = xScale.getPixelForValue(new Date(`${shock.start_date}T00:00:00`).getTime());
+                    const x1 = xScale.getPixelForValue(new Date(`${shock.end_date}T00:00:00`).getTime());
+                    const left = Math.max(chartArea.left, x0);
+                    const right = Math.min(chartArea.right, Math.max(x0 + 4, x1));
+                    if (right > left) {
+                        ctx.fillStyle = 'rgba(251, 191, 36, 0.14)';
+                        ctx.fillRect(left, chartArea.top, right - left, chartArea.bottom - chartArea.top);
+                        ctx.strokeStyle = 'rgba(251, 191, 36, 0.45)';
+                        ctx.lineWidth = 1;
+                        ctx.strokeRect(left, chartArea.top, right - left, chartArea.bottom - chartArea.top);
+
+                        const yOffset = chartArea.top + 6 + (idx % 2) * 14;
+                        ctx.fillStyle = '#FDE68A';
+                        ctx.fillText(shock.label, left + 4, yOffset);
+                    }
+                });
+
+                ctx.restore();
+            }
+        };
+
+        Chart.register(shockBandsPlugin);
+
+        function fmtNum(val, prefix = '', suffix = '') {
+            if (val === null || val === undefined || Number.isNaN(Number(val))) return '—';
+            return `${prefix}${Number(val).toFixed(2)}${suffix}`;
+        }
+
+        function renderRegimeMatrix(regimesData) {
+            const card = document.getElementById('regime-matrix-card');
+            const tbody = document.getElementById('regime-matrix-body');
+            const summary = document.getElementById('calm-vs-crisis-summary');
+            if (!regimesData || !regimesData.regime_metrics) return;
+
+            const order = (regimesData.model_info && regimesData.model_info.states) || Object.keys(regimesData.regime_metrics);
+            tbody.innerHTML = '';
+            for (const name of order) {
+                const m = regimesData.regime_metrics[name];
+                if (!m) continue;
+                const tr = document.createElement('tr');
+                const color = REGIME_COLORS[name] || '#4A90E2';
+                tr.innerHTML = `
+                    <td><span class="regime-dot" style="background:${color}"></span>${name}</td>
+                    <td>${m.months_in_history ?? m.count ?? 0}</td>
+                    <td>${fmtNum(m.history_share_pct, '', '%')}</td>
+                    <td>${fmtNum(m.rmse, '$')}</td>
+                    <td>${fmtNum(m.mae, '$')}</td>
+                    <td>${fmtNum(m.directional_accuracy_pct, '', '%')}</td>
+                    <td>${fmtNum(m.accuracy_pct, '', '%')}</td>
+                `;
+                tbody.appendChild(tr);
+            }
+
+            if (regimesData.calm_vs_crisis) {
+                const calm = regimesData.calm_vs_crisis.calm || {};
+                const crisis = regimesData.calm_vs_crisis.crisis || {};
+                summary.textContent =
+                    `Calm Acc: ${fmtNum(calm.accuracy_pct, '', '%')} (RMSE ${fmtNum(calm.rmse, '$')})  |  ` +
+                    `Crisis Acc: ${fmtNum(crisis.accuracy_pct, '', '%')} (RMSE ${fmtNum(crisis.rmse, '$')})`;
+            }
+            card.hidden = false;
+        }
+
+        function renderFundamentalsStrip(fundData) {
+            const strip = document.getElementById('fundamentals-strip');
+            if (!fundData || !fundData.cushing_ok || !fundData.us_commercial_crude || !fundData.lstm_vs_steo_spread) return;
+
+            const cushing = fundData.cushing_ok;
+            const comm = fundData.us_commercial_crude;
+            const spr = fundData.spr || {};
+            const spread = fundData.lstm_vs_steo_spread;
+            const cacheInfo = fundData.cache_info || {};
+
+            const sourceTag = document.getElementById('eia-source-tag');
+            sourceTag.textContent = cacheInfo.is_live
+                ? `Live EIA API v2 (${cushing.period})`
+                : `EIA Reference Snapshot (${cushing.period})`;
+
+            document.getElementById('cushing-level').textContent = `${Number(cushing.level_mmbbl).toFixed(2)} MMbbl`;
+            const signalEl = document.getElementById('cushing-signal');
+            const sigText = cushing.storage_signal || 'Neutral';
+            signalEl.textContent = sigText;
+            signalEl.classList.toggle('bullish', sigText.toLowerCase().includes('bullish'));
+            signalEl.classList.toggle('bearish', sigText.toLowerCase().includes('bearish'));
+
+            const cushWkSign = cushing.weekly_change_mbbl >= 0 ? '+' : '';
+            document.getElementById('cushing-detail').textContent =
+                `Wk Δ ${cushWkSign}${Number(cushing.weekly_change_mbbl).toFixed(0)} Mbbl | 5y Z ${Number(cushing.seasonal_z_score).toFixed(2)} (${cushing.seasonal_status})`;
+
+            document.getElementById('commercial-level').textContent = `${Number(comm.level_mmbbl).toFixed(1)} MMbbl`;
+            const sprWkSign = (spr.weekly_delta_mbbl || 0) >= 0 ? '+' : '';
+            const sprMoSign = (spr.monthly_delta_mbbl || 0) >= 0 ? '+' : '';
+            document.getElementById('spr-detail').textContent =
+                `5y Z ${Number(comm.seasonal_z_score).toFixed(2)} (${comm.seasonal_5y_diff_pct >= 0 ? '+' : ''}${Number(comm.seasonal_5y_diff_pct).toFixed(1)}%) | SPR ${sprWkSign}${Number(spr.weekly_delta_mbbl || 0).toFixed(0)}w / ${sprMoSign}${Number(spr.monthly_delta_mbbl || 0).toFixed(0)}m Mbbl`;
+
+            document.getElementById('lstm-vs-steo').textContent =
+                `$${Number(spread.lstm_forecast_usd).toFixed(2)} vs $${Number(spread.steo_forecast_usd).toFixed(2)}`;
+            const spSign = spread.spread_usd >= 0 ? '+' : '';
+            document.getElementById('steo-spread-detail').textContent =
+                `${spread.signal} (${spSign}$${Number(spread.spread_usd).toFixed(2)} / ${spSign}${Number(spread.spread_pct).toFixed(2)}% | ${spread.steo_period})`;
+
+            strip.hidden = false;
+        }
+
+        function setSpreadPill(el, text, bias) {
+            el.textContent = text;
+            el.classList.remove('bullish', 'bearish', 'neutral');
+            if (bias === 'bullish' || bias === 'bearish' || bias === 'neutral') {
+                el.classList.add(bias);
+            }
+        }
+
+        function renderSpreadsStrip(spreadsData) {
+            const strip = document.getElementById('spreads-strip');
+            if (!spreadsData || !spreadsData.crack_spread_321 || !spreadsData.brent_wti_diff || !spreadsData.forward_curve_slope) {
+                return;
+            }
+
+            const badge = document.getElementById('structure-confirmation-badge');
+            const alignment = String(spreadsData.signal_alignment || 'Mixed');
+            badge.dataset.alignment = alignment.toLowerCase();
+            badge.textContent = `Structure: ${alignment}`;
+            badge.hidden = false;
+
+            const cacheInfo = spreadsData.cache_info || {};
+            const srcTag = document.getElementById('spreads-source-tag');
+            srcTag.textContent = cacheInfo.is_live
+                ? `Live Market Futures (${alignment})`
+                : `Reference Curve Snapshot (${alignment})`;
+
+            const q = spreadsData.quotes || {};
+            const details = spreadsData.quote_details || {};
+
+            const crack = spreadsData.crack_spread_321;
+            document.getElementById('crack-spread-val').textContent = `$${Number(crack.value_usd).toFixed(2)}/bbl`;
+            setSpreadPill(document.getElementById('crack-bias-pill'), crack.bias.toUpperCase(), crack.bias);
+            document.getElementById('crack-spread-detail').textContent =
+                `RBOB $${Number(q.rbob).toFixed(2)}/gal | ULSD $${Number(q.ulsd).toFixed(2)}/gal | WTI $${Number(q.wti).toFixed(2)}`;
+
+            const bw = spreadsData.brent_wti_diff;
+            const bwSign = bw.value_usd >= 0 ? '+' : '-';
+            document.getElementById('brent-wti-val').textContent = `${bwSign}$${Math.abs(Number(bw.value_usd)).toFixed(2)}/bbl`;
+            setSpreadPill(document.getElementById('brent-wti-pill'), bw.bias.toUpperCase(), bw.bias);
+            document.getElementById('brent-wti-detail').textContent =
+                `${bw.interpretation} (Brent $${Number(q.brent).toFixed(2)} vs WTI $${Number(q.wti).toFixed(2)})`;
+
+            const curve = spreadsData.forward_curve_slope;
+            const cSign = curve.value_usd >= 0 ? '+' : '-';
+            document.getElementById('curve-slope-val').textContent = `${cSign}$${Math.abs(Number(curve.value_usd)).toFixed(2)}/bbl`;
+            setSpreadPill(document.getElementById('curve-state-pill'), curve.curve_state, curve.bias);
+            const defSym = (details.deferred_6m && details.deferred_6m.symbol) || '6M';
+            document.getElementById('curve-slope-detail').textContent =
+                `Front CL=F $${Number(q.wti).toFixed(2)} vs ${defSym} $${Number(q.deferred_6m).toFixed(2)}`;
+
+            strip.hidden = false;
+        }
+
+        function setGprBar(prefix, metric) {
+            if (!metric) return;
+            const valEl = document.getElementById(`${prefix}-val`);
+            const pctEl = document.getElementById(`${prefix}-pct`);
+            const barEl = document.getElementById(`${prefix}-bar`);
+            const pct = Math.max(0, Math.min(100, Number(metric.percentile || 0)));
+            valEl.textContent = Number(metric.latest_value).toFixed(1);
+            pctEl.textContent = `${pct.toFixed(1)}th pct${metric.is_above_p90 ? ' (>=90th!)' : ''}`;
+            barEl.style.width = `${pct.toFixed(1)}%`;
+            barEl.classList.toggle('stress', Boolean(metric.is_above_p90));
+        }
+
+        function renderMacroRiskRadar(riskData) {
+            const card = document.getElementById('macro-risk-radar-card');
+            if (!riskData || !riskData.gpr || !riskData.dxy || !riskData.ovx) return;
+
+            const banner = document.getElementById('risk-divergence-banner');
+            if (riskData.divergence_alert) {
+                document.getElementById('risk-divergence-text').textContent = riskData.alert_summary || 'Macro/geopolitical divergence detected.';
+                document.getElementById('risk-divergence-meta').textContent =
+                    `GPR ${Number(riskData.gpr.percentile).toFixed(0)}th pct | OVX ${Number(riskData.ovx.latest_value).toFixed(1)}`;
+                banner.hidden = false;
+            } else {
+                banner.hidden = true;
+            }
+
+            const cacheInfo = riskData.cache_info || {};
+            document.getElementById('risk-source-tag').textContent = cacheInfo.is_live
+                ? `Live GPR (${riskData.gpr.month}) / DXY & OVX (${riskData.dxy.month})`
+                : `Cached/Ref GPR (${riskData.gpr.month}) & Macro`;
+
+            setGprBar('gpr', riskData.gpr);
+            setGprBar('gprt', riskData.gprt);
+            setGprBar('gpra', riskData.gpra);
+
+            const dxy = riskData.dxy;
+            const ovx = riskData.ovx;
+            const corrDxy = (riskData.correlations && riskData.correlations.crude_vs_dxy) || {};
+            const corrOvx = (riskData.correlations && riskData.correlations.crude_vs_ovx) || {};
+
+            document.getElementById('dxy-level').textContent = `DXY ${Number(dxy.latest_value).toFixed(2)}`;
+            const dxyBias = dxy.is_headwind ? 'bearish' : (String(dxy.regime_label).includes('Tailwind') ? 'bullish' : 'neutral');
+            setSpreadPill(document.getElementById('dxy-regime-pill'), dxy.regime_label, dxyBias);
+            const dxy3mSign = dxy.three_month_change_pct >= 0 ? '+' : '';
+            const dxyCorrVal = corrDxy.rolling_12m_corr === null || corrDxy.rolling_12m_corr === undefined
+                ? 'n/a'
+                : Number(corrDxy.rolling_12m_corr).toFixed(2);
+            document.getElementById('dxy-corr-detail').textContent =
+                `3M Δ ${dxy3mSign}${Number(dxy.three_month_change_pct).toFixed(2)}% | 12M Crude–DXY Corr ${dxyCorrVal}`;
+
+            document.getElementById('ovx-level').textContent = `OVX ${Number(ovx.latest_value).toFixed(2)}`;
+            setSpreadPill(
+                document.getElementById('ovx-spike-pill'),
+                ovx.is_spike ? 'SPIKE' : 'NORMAL',
+                ovx.is_spike ? 'bearish' : 'bullish'
+            );
+            const ovxCorrVal = corrOvx.rolling_12m_corr === null || corrOvx.rolling_12m_corr === undefined
+                ? 'n/a'
+                : Number(corrOvx.rolling_12m_corr).toFixed(2);
+            document.getElementById('ovx-corr-detail').textContent =
+                `12M Crude–OVX Corr ${ovxCorrVal} | Pct ${Number(ovx.percentile).toFixed(0)}th (MoM ${ovx.mom_change_pct >= 0 ? '+' : ''}${Number(ovx.mom_change_pct).toFixed(1)}%)`;
+
+            card.hidden = false;
+        }
+
+        document.addEventListener('DOMContentLoaded', async function() {
+            try {
+                const [predResp, uncResp, regResp, fundResp, spreadsResp, riskResp] = await Promise.all([
+                    fetch('/api/get_predictions'),
+                    fetch('/api/domain/uncertainty').catch(() => null),
+                    fetch('/api/domain/regimes').catch(() => null),
+                    fetch('/api/domain/fundamentals').catch(() => null),
+                    fetch('/api/domain/spreads').catch(() => null),
+                    fetch('/api/domain/risk').catch(() => null)
+                ]);
+
+                const data = await predResp.json();
+                if (!predResp.ok || data.error) {
+                    throw new Error(data.error || `HTTP ${predResp.status}`);
+                }
+
+                document.getElementById('latest-price').textContent = `$${data.latest_price.toFixed(2)}`;
+                document.getElementById('forecasted-price').textContent = `$${data.forecasted_price.toFixed(2)}`;
+                document.getElementById('model-accuracy').textContent = `${data.accuracy.toFixed(2)}%`;
+
+                let uncertainty = null;
+                if (uncResp && uncResp.ok) {
+                    const uncJson = await uncResp.json();
+                    if (!uncJson.error) {
+                        uncertainty = uncJson;
+                    }
+                }
+
+                let regimesData = null;
+                if (regResp && regResp.ok) {
+                    const regJson = await regResp.json();
+                    if (!regJson.error) {
+                        regimesData = regJson;
+                        renderRegimeMatrix(regimesData);
+                    }
+                }
+
+                if (fundResp && fundResp.ok) {
+                    const fundJson = await fundResp.json();
+                    if (!fundJson.error) {
+                        renderFundamentalsStrip(fundJson);
+                    }
+                }
+
+                if (spreadsResp && spreadsResp.ok) {
+                    const spreadsJson = await spreadsResp.json();
+                    if (!spreadsJson.error) {
+                        renderSpreadsStrip(spreadsJson);
+                    }
+                }
+
+                if (riskResp && riskResp.ok) {
+                    const riskJson = await riskResp.json();
+                    if (!riskJson.error) {
+                        renderMacroRiskRadar(riskJson);
+                    }
+                }
+
+                if (uncertainty) {
+                    document.getElementById('p10-p90-range').textContent =
+                        `$${uncertainty.p10.toFixed(2)} – $${uncertainty.p90.toFixed(2)}`;
+                    const badge = document.getElementById('volatility-regime');
+                    const regime = String(uncertainty.volatility_regime || 'normal').toLowerCase();
+                    badge.dataset.regime = regime;
+                    badge.textContent = `${regime.charAt(0).toUpperCase() + regime.slice(1)} Vol`;
+                    document.getElementById('risk-exposure').textContent =
+                        `Up +$${uncertainty.upside_risk_usd.toFixed(2)} / VaR -$${uncertainty.downside_var_usd.toFixed(2)}`;
+                }
+
+                const historicalData = data.historical_dates.map((date, index) => ({
+                    x: new Date(`${date}T00:00:00`),
+                    y: data.historical_prices[index]
+                }));
+
+                const predictionData = data.prediction_dates.map((date, index) => ({
+                    x: new Date(`${date}T00:00:00`),
+                    y: data.predictions[index]
+                }));
+
+                const datasets = [
+                    {
+                        label: 'Actual Price',
+                        data: historicalData,
+                        borderColor: '#4A90E2',
+                        backgroundColor: 'rgba(74, 144, 226, 0.1)',
+                        borderWidth: 2,
+                        pointRadius: 0,
+                        tension: 0.1
+                    },
+                    {
+                        label: 'Model Prediction',
+                        data: predictionData,
+                        borderColor: '#34D399',
+                        backgroundColor: 'rgba(52, 211, 153, 0.1)',
+                        borderWidth: 2,
+                        pointRadius: 0,
+                        borderDash: [5, 5],
+                        tension: 0.1
+                    }
+                ];
+
+                const fanDatasetIndices = [];
+                if (uncertainty && data.historical_dates.length > 0) {
+                    const lastDate = new Date(`${data.historical_dates[data.historical_dates.length - 1]}T00:00:00`);
+                    const nextDateStr = uncertainty.next_forecast_date;
+                    const nextDate = nextDateStr
+                        ? new Date(`${nextDateStr}T00:00:00`)
+                        : new Date(lastDate.getFullYear(), lastDate.getMonth() + 1, lastDate.getDate());
+                    const latestVal = data.latest_price;
+
+                    const baseIdx = datasets.length;
+                    datasets.push(
+                        {
+                            label: '95% Lower Bound',
+                            data: [{ x: lastDate, y: latestVal }, { x: nextDate, y: uncertainty.p02_5 }],
+                            borderColor: 'rgba(52, 211, 153, 0.25)',
+                            borderWidth: 1,
+                            pointRadius: 0,
+                            fill: false
+                        },
+                        {
+                            label: '95% Confidence Fan',
+                            data: [{ x: lastDate, y: latestVal }, { x: nextDate, y: uncertainty.p97_5 }],
+                            borderColor: 'rgba(52, 211, 153, 0.25)',
+                            backgroundColor: 'rgba(52, 211, 153, 0.14)',
+                            borderWidth: 1,
+                            pointRadius: 0,
+                            fill: '-1'
+                        },
+                        {
+                            label: 'P10 Lower Bound',
+                            data: [{ x: lastDate, y: latestVal }, { x: nextDate, y: uncertainty.p10 }],
+                            borderColor: 'rgba(52, 211, 153, 0.6)',
+                            borderWidth: 1,
+                            borderDash: [3, 3],
+                            pointRadius: 2,
+                            fill: false
+                        },
+                        {
+                            label: 'P10–P90 Confidence Fan (80%)',
+                            data: [{ x: lastDate, y: latestVal }, { x: nextDate, y: uncertainty.p90 }],
+                            borderColor: 'rgba(52, 211, 153, 0.6)',
+                            backgroundColor: 'rgba(52, 211, 153, 0.30)',
+                            borderWidth: 1,
+                            borderDash: [3, 3],
+                            pointRadius: 2,
+                            fill: '-1'
+                        },
+                        {
+                            label: 'Next-Step Forecast (P50)',
+                            data: [{ x: lastDate, y: latestVal }, { x: nextDate, y: uncertainty.p50 }],
+                            borderColor: '#FBBF24',
+                            borderWidth: 2,
+                            borderDash: [4, 4],
+                            pointRadius: [0, 4],
+                            fill: false
+                        }
+                    );
+                    for (let i = baseIdx; i < datasets.length; i++) {
+                        fanDatasetIndices.push(i);
+                    }
+                }
+
+                const shockToggle = document.getElementById('toggle-shock-bands');
+                const ctx = document.getElementById('priceChart').getContext('2d');
+                const priceChart = new Chart(ctx, {
+                    type: 'line',
+                    data: { datasets },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            x: {
+                                type: 'time',
+                                time: { unit: 'year' },
+                                grid: { color: 'rgba(255, 255, 255, 0.1)' }
+                            },
+                            y: {
+                                title: { display: true, text: 'Price (USD)' },
+                                grid: { color: 'rgba(255, 255, 255, 0.1)' }
+                            }
+                        },
+                        plugins: {
+                            shockBandsPlugin: {
+                                enabled: Boolean(regimesData && shockToggle.checked),
+                                regimeSpans: regimesData ? regimesData.regime_spans : [],
+                                shockWindows: regimesData ? regimesData.shock_windows : []
+                            },
+                            legend: {
+                                position: 'top',
+                                labels: {
+                                    filter: item => !['95% Lower Bound', 'P10 Lower Bound'].includes(item.text)
+                                }
+                            },
+                            tooltip: { mode: 'index', intersect: false }
+                        },
+                        interaction: { mode: 'nearest', axis: 'x', intersect: false }
+                    }
+                });
+
+                const fanToggle = document.getElementById('toggle-confidence-fan');
+                fanToggle.addEventListener('change', function() {
+                    const visible = fanToggle.checked;
+                    fanDatasetIndices.forEach(idx => {
+                        priceChart.setDatasetVisibility(idx, visible);
+                    });
+                    priceChart.update();
+                });
+
+                shockToggle.addEventListener('change', function() {
+                    priceChart.options.plugins.shockBandsPlugin.enabled = Boolean(regimesData && shockToggle.checked);
+                    priceChart.update();
+                });
+
+                // --- Hedging & Scenario Simulator ---
+                const simState = {
+                    persona: 'upstream_producer',
+                    shock_preset: 'baseline'
+                };
+                const volSlider = document.getElementById('sim-volume');
+                const volLabel = document.getElementById('sim-volume-label');
+                const hedgeSlider = document.getElementById('sim-hedge-ratio');
+                const hedgeLabel = document.getElementById('sim-hedge-label');
+                const instSelect = document.getElementById('sim-instrument');
+                const swapInput = document.getElementById('sim-swap-strike');
+                const putInput = document.getElementById('sim-put-strike');
+                const callInput = document.getElementById('sim-call-strike');
+                const swapWrap = document.getElementById('swap-strike-wrap');
+                const putWrap = document.getElementById('put-strike-wrap');
+                const callWrap = document.getElementById('call-strike-wrap');
+
+                swapInput.value = data.latest_price.toFixed(2);
+                if (uncertainty) {
+                    putInput.value = uncertainty.p10.toFixed(2);
+                    callInput.value = uncertainty.p90.toFixed(2);
+                }
+
+                function fmtMoney(val) {
+                    if (val === null || val === undefined || Number.isNaN(Number(val))) return '—';
+                    const num = Number(val);
+                    const sign = num < 0 ? '-' : '';
+                    return `${sign}$${Math.abs(num).toLocaleString(undefined, { maximumFractionDigits: 0 })}`;
+                }
+
+                function toggleStrikeInputs() {
+                    const isCollar = instSelect.value === 'collar';
+                    swapWrap.hidden = isCollar;
+                    putWrap.hidden = !isCollar;
+                    callWrap.hidden = !isCollar;
+                }
+
+                async function refreshStressTest() {
+                    volLabel.textContent = `${Number(volSlider.value).toLocaleString()} bbl`;
+                    hedgeLabel.textContent = `${hedgeSlider.value}%`;
+                    toggleStrikeInputs();
+
+                    const body = {
+                        persona: simState.persona,
+                        volume_bbl: Number(volSlider.value),
+                        hedge_ratio: Number(hedgeSlider.value) / 100,
+                        instrument: instSelect.value,
+                        swap_strike: Number(swapInput.value),
+                        put_strike: Number(putInput.value),
+                        call_strike: Number(callInput.value),
+                        shock_preset: simState.shock_preset
+                    };
+
+                    try {
+                        const resp = await fetch('/api/domain/stress_test', {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify(body)
+                        });
+                        const res = await resp.json();
+                        if (!resp.ok || res.error) return;
+
+                        const active = res.selected_shock || res.baseline;
+                        document.getElementById('sim-unhedged-cf').textContent = fmtMoney(active.unhedged_cash_flow);
+                        document.getElementById('sim-hedged-cf').textContent = fmtMoney(active.hedged_cash_flow);
+
+                        const beU = fmtNum(res.baseline.breakeven_unhedged_usd, '$');
+                        const beH = res.baseline.breakeven_hedged_usd === null
+                            ? 'Locked'
+                            : fmtNum(res.baseline.breakeven_hedged_usd, '$');
+                        document.getElementById('sim-breakeven').textContent = `${beU} / ${beH}`;
+                        document.getElementById('sim-p10-p90-cf').textContent =
+                            `${fmtMoney(res.p10_outcome.hedged_cash_flow)} – ${fmtMoney(res.p90_outcome.hedged_cash_flow)}`;
+
+                        const shockTbody = document.getElementById('sim-shock-body');
+                        shockTbody.innerHTML = '';
+                        for (const sc of res.shock_scenarios || []) {
+                            const tr = document.createElement('tr');
+                            tr.innerHTML = `
+                                <td>${sc.label}</td>
+                                <td>$${Number(sc.shocked_price).toFixed(2)}</td>
+                                <td>${fmtMoney(sc.unhedged_cash_flow)}</td>
+                                <td>${fmtMoney(sc.hedged_cash_flow)}</td>
+                                <td>${fmtMoney(sc.unhedged_pnl_delta)}</td>
+                                <td>${fmtMoney(sc.hedged_pnl_delta)}</td>
+                            `;
+                            shockTbody.appendChild(tr);
+                        }
+                    } catch (err) {
+                        console.error('Stress test error:', err);
+                    }
+                }
+
+                document.querySelectorAll('#persona-tabs .persona-tab').forEach(btn => {
+                    btn.addEventListener('click', function() {
+                        document.querySelectorAll('#persona-tabs .persona-tab').forEach(b => b.classList.remove('active'));
+                        btn.classList.add('active');
+                        simState.persona = btn.dataset.persona;
+                        refreshStressTest();
+                    });
+                });
+
+                document.querySelectorAll('#shock-presets-bar .shock-btn').forEach(btn => {
+                    btn.addEventListener('click', function() {
+                        document.querySelectorAll('#shock-presets-bar .shock-btn').forEach(b => b.classList.remove('active'));
+                        btn.classList.add('active');
+                        simState.shock_preset = btn.dataset.shock;
+                        refreshStressTest();
+                    });
+                });
+
+                [volSlider, hedgeSlider, instSelect, swapInput, putInput, callInput].forEach(el => {
+                    el.addEventListener('input', refreshStressTest);
+                    el.addEventListener('change', refreshStressTest);
+                });
+
+                refreshStressTest();
+
+                // --- Feature 7: Gemini-Powered "Energy Desk Brief" Drawer ---
+                const briefTrigger = document.getElementById('gemini-footer-trigger');
+                const briefDrawer = document.getElementById('desk-brief-drawer');
+                const briefHeadline = document.getElementById('desk-brief-headline');
+                const briefMeta = document.getElementById('desk-brief-meta');
+                const briefGrid = document.getElementById('desk-brief-grid');
+                const briefNotice = document.getElementById('desk-brief-notice');
+                const briefRefreshBtn = document.getElementById('brief-refresh-btn');
+                const briefCopyBtn = document.getElementById('brief-copy-btn');
+                const briefCloseBtn = document.getElementById('brief-close-btn');
+                let latestBriefMarkdown = '';
+                let briefLoaded = false;
+
+                function formatBriefInlineMarkdown(text) {
+                    const div = document.createElement('div');
+                    div.textContent = String(text || '');
+                    return div.innerHTML
+                        .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+                        .replace(/`([^`]+)`/g, '<code>$1</code>')
+                        .replace(/\n+/g, '<br>');
+                }
+
+                async function loadDeskBrief(forceRefresh = false) {
+                    briefHeadline.textContent = forceRefresh
+                        ? 'Regenerating grounded Energy Desk Brief…'
+                        : 'Synthesizing grounded Energy Desk Brief…';
+                    const endpoint = forceRefresh ? '/api/domain/brief?refresh=1' : '/api/domain/brief';
+                    try {
+                        const resp = await fetch(endpoint);
+                        const brief = await resp.json();
+                        if (!resp.ok || brief.error) {
+                            throw new Error(brief.error || `HTTP ${resp.status}`);
+                        }
+                        briefLoaded = true;
+                        latestBriefMarkdown = brief.markdown || '';
+                        briefHeadline.textContent = brief.headline || 'Monthly Crude Oil Trader Memo';
+
+                        const cacheTag = (brief.cache_info && brief.cache_info.cache_hit) ? 'Cached' : 'Fresh';
+                        const engineTag = brief.is_live_llm ? brief.model : 'Grounded Fallback';
+                        briefMeta.textContent = `${engineTag} | Obs ${brief.observation_date} | ${cacheTag}`;
+
+                        briefGrid.innerHTML = '';
+                        for (const sec of (brief.sections || [])) {
+                            const card = document.createElement('div');
+                            card.className = 'brief-block';
+                            const titleEl = document.createElement('h3');
+                            titleEl.textContent = sec.title || sec.id;
+                            const bodyEl = document.createElement('p');
+                            bodyEl.innerHTML = formatBriefInlineMarkdown(sec.body);
+                            card.appendChild(titleEl);
+                            card.appendChild(bodyEl);
+                            briefGrid.appendChild(card);
+                        }
+
+                        if (brief.notice) {
+                            briefNotice.textContent = brief.notice;
+                            briefNotice.hidden = false;
+                        } else {
+                            briefNotice.hidden = true;
+                        }
+                    } catch (err) {
+                        briefHeadline.textContent = `Unable to generate Desk Brief: ${err.message}`;
+                    }
+                }
+
+                briefTrigger.addEventListener('click', function() {
+                    const willOpen = briefDrawer.hidden;
+                    briefDrawer.hidden = !willOpen;
+                    briefTrigger.setAttribute('aria-expanded', String(willOpen));
+                    if (willOpen) {
+                        if (!briefLoaded) {
+                            loadDeskBrief(false);
+                        }
+                        briefDrawer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                    }
+                });
+
+                briefRefreshBtn.addEventListener('click', function() {
+                    loadDeskBrief(true);
+                });
+
+                briefCloseBtn.addEventListener('click', function() {
+                    briefDrawer.hidden = true;
+                    briefTrigger.setAttribute('aria-expanded', 'false');
+                });
+
+                briefCopyBtn.addEventListener('click', async function() {
+                    if (!latestBriefMarkdown) return;
+                    try {
+                        await navigator.clipboard.writeText(latestBriefMarkdown);
+                        briefCopyBtn.textContent = 'Copied!';
+                        setTimeout(() => { briefCopyBtn.textContent = 'Copy Markdown'; }, 1600);
+                    } catch (_e) {
+                        briefCopyBtn.textContent = 'Copy Unavailable';
+                    }
+                });
+            } catch (error) {
+                console.error('Error fetching prediction data:', error);
+            }
+        });
+    </script>
+
+</body>
+</html>

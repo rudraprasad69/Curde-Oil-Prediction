@@ -1,0 +1,221 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Crude Oil Price Forecast</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap');
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: #0D1B2A; /* Dark Navy */
+            color: #EAEAEA; /* Off-white */
+            margin: 0;
+            padding: 2rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .header {
+            width: 100%;
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            font-weight: 600;
+            margin: 0;
+        }
+
+        .kpi-container {
+            display: flex;
+            justify-content: center;
+            gap: 2rem;
+            width: 100%;
+            max-width: 1200px;
+            margin-bottom: 2rem;
+        }
+
+        .kpi-card {
+            background-color: #1B263B; /* Darker Blue */
+            border-radius: 10px;
+            padding: 1.5rem;
+            flex-grow: 1;
+            text-align: center;
+            border: 1px solid #4A90E2;
+        }
+
+        .kpi-card h2 {
+            margin: 0 0 0.5rem 0;
+            font-size: 1rem;
+            font-weight: 300;
+            text-transform: uppercase;
+            color: #A9B4C2;
+        }
+
+        .kpi-card p {
+            margin: 0;
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: #EAEAEA;
+        }
+
+        .kpi-card .accuracy {
+             color: #34D399; /* Vibrant Green */
+        }
+
+        .chart-container {
+            width: 100%;
+            max-width: 1200px;
+            height: 450px;
+            position: relative;
+            box-sizing: border-box;
+            background-color: #1B263B; /* Darker Blue */
+            padding: 2rem;
+            border-radius: 10px;
+            border: 1px solid #4A90E2;
+        }
+
+        .footer {
+            margin-top: 2rem;
+            font-size: 0.9rem;
+            color: #A9B4C2;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>Crude Oil Price Forecast</h1>
+    </div>
+
+    <div class="kpi-container">
+        <div class="kpi-card">
+            <h2>Latest Price</h2>
+            <p id="latest-price">$0.00</p>
+        </div>
+        <div class="kpi-card">
+            <h2>Forecasted Price</h2>
+            <p id="forecasted-price">$0.00</p>
+        </div>
+        <div class="kpi-card">
+            <h2>Model Accuracy</h2>
+            <p id="model-accuracy" class="accuracy">0.00%</p>
+        </div>
+    </div>
+
+    <div class="chart-container">
+        <canvas id="priceChart"></canvas>
+    </div>
+
+    <div class="footer">
+        <p>Powered by Gemini</p>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            fetch('/api/get_predictions')
+                .then(async response => {
+                    const data = await response.json();
+                    if (!response.ok || data.error) {
+                        throw new Error(data.error || `HTTP ${response.status}`);
+                    }
+                    return data;
+                })
+                .then(data => {
+                    // Update KPI Cards
+                    document.getElementById('latest-price').textContent = `$${data.latest_price.toFixed(2)}`;
+                    document.getElementById('forecasted-price').textContent = `$${data.forecasted_price.toFixed(2)}`;
+                    document.getElementById('model-accuracy').textContent = `${data.accuracy.toFixed(2)}%`;
+
+                    // Prepare data for the chart
+                    const historicalData = data.historical_dates.map((date, index) => ({
+                        x: new Date(`${date}T00:00:00`),
+                        y: data.historical_prices[index]
+                    }));
+
+                    const predictionData = data.prediction_dates.map((date, index) => ({
+                        x: new Date(`${date}T00:00:00`),
+                        y: data.predictions[index]
+                    }));
+
+                    // Create the chart
+                    const ctx = document.getElementById('priceChart').getContext('2d');
+                    const priceChart = new Chart(ctx, {
+                        type: 'line',
+                        data: {
+                            datasets: [
+                                {
+                                    label: 'Actual Price',
+                                    data: historicalData,
+                                    borderColor: '#4A90E2', // Electric Blue
+                                    backgroundColor: 'rgba(74, 144, 226, 0.1)',
+                                    borderWidth: 2,
+                                    pointRadius: 0,
+                                    tension: 0.1
+                                },
+                                {
+                                    label: 'Model Prediction',
+                                    data: predictionData,
+                                    borderColor: '#34D399', // Vibrant Green
+                                    backgroundColor: 'rgba(52, 211, 153, 0.1)',
+                                    borderWidth: 2,
+                                    pointRadius: 0,
+                                    borderDash: [5, 5],
+                                    tension: 0.1
+                                }
+                            ]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: false,
+                            scales: {
+                                x: {
+                                    type: 'time',
+                                    time: {
+                                        unit: 'year'
+                                    },
+                                    grid: {
+                                        color: 'rgba(255, 255, 255, 0.1)'
+                                    }
+                                },
+                                y: {
+                                    title: {
+                                        display: true,
+                                        text: 'Price (USD)'
+                                    },
+                                    grid: {
+                                        color: 'rgba(255, 255, 255, 0.1)'
+                                    }
+                                }
+                            },
+                            plugins: {
+                                legend: {
+                                    position: 'top',
+                                },
+                                tooltip: {
+                                    mode: 'index',
+                                    intersect: false
+                                }
+                            },
+                            interaction: {
+                                mode: 'nearest',
+                                axis: 'x',
+                                intersect: false
+                            }
+                        }
+                    });
+                })
+                .catch(error => console.error('Error fetching prediction data:', error));
+        });
+    </script>
+
+</body>
+</html>

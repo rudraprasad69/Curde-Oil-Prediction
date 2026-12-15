@@ -1,0 +1,19 @@
+# Core Web Backend & Inference
+Flask>=3.0.0
+Flask-Cors>=4.0.0
+numpy>=1.26.0
+pandas>=2.1.0
+scikit-learn>=1.4.0
+joblib>=1.3.0
+h5py>=3.10.0
+
+# Model Training & Optional TensorFlow Runtime
+tensorflow>=2.15.0
+
+# Live Gemini Energy Desk Brief (optional, requires GEMINI_API_KEY)
+google-genai>=1.0.0
+
+# Notebooks & Exploratory Analysis
+matplotlib>=3.8.0
+statsmodels>=0.14.0
+jupyter>=1.0.0
